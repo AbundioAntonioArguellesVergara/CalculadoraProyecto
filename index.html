@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEMA MAESTRO DSS - Toma de Decisiones</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-glass: rgba(255, 255, 255, 0.7);
+            --bg-glass-heavy: rgba(255, 255, 255, 0.9);
+            --sidebar-width: 260px;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --accent: #10b981;
+            --danger: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #e0e7ff 0%, #f3f4f6 100%);
+            min-height: 100vh;
+            display: flex;
+            color: var(--text-main);
+        }
+
+        /* Sidebar */
+        aside {
+            width: var(--sidebar-width);
+            background: var(--bg-glass-heavy);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(255,255,255,0.3);
+            height: 100vh;
+            position: fixed;
+            padding: 2rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 2rem;
+            letter-spacing: -0.05em;
+        }
+
+        nav button {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: none;
+            background: transparent;
+            text-align: left;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            font-weight: 500;
+            color: var(--text-main);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        nav button:hover {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+
+        nav button.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        /* Main Content */
+        main {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 2.5rem;
+            max-width: calc(1200px + var(--sidebar-width));
+        }
+
+        section {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 1.25rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            font-size: 1.875rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: #111827;
+        }
+
+        /* Inputs & Controls */
+        .grid-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        input, select {
+            padding: 0.625rem 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid #d1d5db;
+            background: white;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        .btn-secondary { background: var(--bg-glass-heavy); color: var(--primary); border: 1px solid var(--primary); }
+        .btn-secondary:hover { background: var(--primary); color: white; }
+
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+            margin: 1.5rem 0;
+            border-radius: 0.75rem;
+            border: 1px solid #e5e7eb;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: #f9fafb;
+            padding: 1rem;
+            text-align: center;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        td {
+            padding: 0.75rem;
+            border-bottom: 1px solid #f3f4f6;
+            text-align: center;
+        }
+
+        /* Results & Procedures */
+        .results-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .procedure {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            display: none;
+        }
+
+        .procedure h4 { color: #38bdf8; margin-bottom: 1rem; }
+        .step { margin-bottom: 0.75rem; border-left: 2px solid #38bdf8; padding-left: 1rem; }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .badge-winner {
+            background: #dcfce7;
+            color: #166534;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <aside>
+        <div class="logo">CALC MAESTRA</div>
+        <nav>
+            <button onclick="nav('home')" id="btn-home" class="active">Inicio</button>
+            <button onclick="nav('ahp')" id="btn-ahp">Método AHP</button>
+            <button onclick="nav('inc'), initIncTable()" id="btn-inc">Incertidumbre</button>
+            <button onclick="nav('bayes')" id="btn-bayes">Bayesiano</button>
+        </nav>
+    </aside>
+
+    <main>
+        <!-- HOME -->
+        <section id="home" class="active">
+            <div class="card">
+                <h2>Bienvenido al Sistema Maestro</h2>
+                <p>Combine el análisis jerárquico, la toma de decisiones bajo incertidumbre y la teoría bayesiana en una sola plataforma profesional.</p>
+                <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+                    <div class="card" style="flex: 1; margin: 0; background: rgba(99, 102, 241, 0.05);">
+                        <h4>Precarga de Datos</h4>
+                        <p style="font-size: 0.875rem; color: var(--text-muted);">Use botones específicos para cargar ejemplos clásicos.</p>
+                    </div>
+                    <div class="card" style="flex: 1; margin: 0; background: rgba(16, 185, 129, 0.05);">
+                        <h4>Procedimientos</h4>
+                        <p style="font-size: 0.875rem; color: var(--text-muted);">Visualice paso a paso el desarrollo matemático.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- AHP -->
+        <section id="ahp">
+            <div class="card">
+                <h2>Proceso de Jerarquía Analítica (AHP)</h2>
+                <div class="grid-inputs">
+                    <button class="btn btn-secondary" onclick="loadAHPExample()">Cargar Ejemplo Universidades</button>
+                    <div class="input-group">
+                        <label>Número de Alternativas</label>
+                        <input type="number" id="ahp-n-alt" value="3" min="2" max="5">
+                    </div>
+                    <div class="input-group">
+                        <label>Número de Criterios</label>
+                        <input type="number" id="ahp-n-crit" value="2" min="1" max="5">
+                    </div>
+                    <button class="btn btn-primary" onclick="generateAHPTable()">Generar Tablas</button>
+                </div>
+
+                <div id="ahp-content"></div>
+
+                <div class="results-panel" id="ahp-results" style="display: none;">
+                    <div class="card">
+                        <h4>Resultados Finales</h4>
+                        <div id="ahp-summary" style="margin: 1rem 0;"></div>
+                        <div class="chart-container">
+                            <canvas id="chartAHP"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <button class="btn btn-secondary" onclick="toggleProcedure('proc-ahp')">Ver Procedimiento</button>
+                        <div id="proc-ahp" class="procedure"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- INCERTIDUMBRE -->
+        <section id="inc">
+            <div class="card">
+                <h2>Decisiones bajo Incertidumbre</h2>
+                <div class="grid-inputs">
+                    <button class="btn btn-secondary" onclick="loadIncExample('ganancia')">Cargar Lanzamiento (Ganancia)</button>
+                    <button class="btn btn-secondary" onclick="loadIncExample('perdida')">Cargar Servicio (Pérdida)</button>
+                    <div class="input-group">
+                        <label>Alternativas</label>
+                        <input type="number" id="inc-n-alt" value="3" min="2" max="5" onchange="initIncTable()">
+                    </div>
+                    <div class="input-group">
+                        <label>Estados</label>
+                        <input type="number" id="inc-n-est" value="3" min="2" max="5" onchange="initIncTable()">
+                    </div>
+                    <div class="input-group">
+                        <label>Tipo</label>
+                        <select id="inc-type">
+                            <option value="ganancia">Ganancia</option>
+                            <option value="perdida">Pérdida</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Alpha (Hurwicz)</label>
+                        <input type="number" id="inc-alpha" value="0.6" step="0.1" min="0" max="1">
+                    </div>
+                </div>
+
+                <div id="inc-table-container" class="table-container"></div>
+                <button class="btn btn-primary" onclick="solveUncertainty()">Calcular Todo</button>
+
+                <div class="results-panel" id="inc-results" style="display: none;">
+                    <div class="card">
+                        <h4>Comparativa de Criterios</h4>
+                        <div class="table-container">
+                            <table id="inc-res-table"></table>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chartInc"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <button class="btn btn-secondary" onclick="toggleProcedure('proc-inc')">Ver Procedimiento</button>
+                        <div id="proc-inc" class="procedure"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BAYES -->
+        <section id="bayes">
+            <div class="card">
+                <h2>Teoría de Bayes & Árboles</h2>
+                <div class="grid-inputs">
+                    <button class="btn btn-secondary" onclick="loadBayesExample('editor')">Cargar Ejemplo Editor</button>
+                    <button class="btn btn-secondary" onclick="loadBayesExample('agro')">Cargar AgroTech</button>
+                </div>
+                
+                <div class="grid-inputs">
+                    <div class="input-group">
+                        <label>Número de Estados ($S$)</label>
+                        <input type="number" id="b-est" value="2" min="2" max="3">
+                    </div>
+                    <div class="input-group">
+                        <label>Número de Resultados Insp ($I$)</label>
+                        <input type="number" id="b-res" value="2" min="2" max="3">
+                    </div>
+                    <button class="btn btn-primary" onclick="generateBayesInputs()">Configurar Tablas</button>
+                </div>
+
+                <div id="bayes-inputs"></div>
+
+                <div class="results-panel" id="bayes-results" style="display: none;">
+                    <div class="card" style="grid-column: span 2;">
+                        <h4>Análisis de Probabilidades Posteriores & Decisión</h4>
+                        <div id="bayes-summary"></div>
+                        <div class="grid-inputs" style="margin-top: 1rem;">
+                            <div class="chart-container">
+                                <canvas id="chartBayesJoint"></canvas>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="chartBayesPost"></canvas>
+                            </div>
+                        </div>
+                        <button class="btn btn-secondary" onclick="toggleProcedure('proc-bayes')">Ver Procedimiento Matemático</button>
+                        <div id="proc-bayes" class="procedure"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // NAVIGATION
+        function nav(section) {
+            document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            document.getElementById(section).classList.add('active');
+            document.getElementById('btn-' + section).classList.add('active');
+        }
+
+        function toggleProcedure(id) {
+            const el = document.getElementById(id);
+            el.style.display = el.style.display === 'block' ? 'none' : 'block';
+        }
+
+        // CHARTS HELPERS
+        let charts = {};
+        function updateChart(id, type, labels, datasets) {
+            if (charts[id]) charts[id].destroy();
+            const ctx = document.getElementById(id).getContext('2d');
+            charts[id] = new Chart(ctx, {
+                type: type,
+                data: { labels, datasets },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        /* ================= AHP MODULE ================= */
+        function generateAHPTable() {
+            const nAlt = parseInt(document.getElementById('ahp-n-alt').value);
+            const nCrit = parseInt(document.getElementById('ahp-n-crit').value);
+            let html = `<h3>1. Pesos de Criterios (Wj)</h3><div class="table-container"><table><tr><th>Criterio</th><th>Peso</th></tr>`;
+            for(let j=0; j<nCrit; j++) {
+                html += `<tr><td>Criterio ${j+1}</td><td><input type="number" step="0.01" class="ahp-w" value="${(1/nCrit).toFixed(2)}"></td></tr>`;
+            }
+            html += `</table></div><h3>2. Matriz de Alternativas por Criterio</h3><div class="table-container"><table><tr><th></th>`;
+            for(let j=0; j<nCrit; j++) html += `<th>C${j+1}</th>`;
+            html += `</tr>`;
+            for(let i=0; i<nAlt; i++) {
+                html += `<tr><th>Alt ${i+1}</th>`;
+                for(let j=0; j<nCrit; j++) {
+                    html += `<td><input type="number" step="0.001" class="ahp-v" data-i="${i}" data-j="${j}"></td>`;
+                }
+                html += `</tr>`;
+            }
+            html += `</table></div><button class="btn btn-primary" onclick="solveAHP()">Calcular AHP</button>`;
+            document.getElementById('ahp-content').innerHTML = html;
+        }
+
+        function solveAHP() {
+            const nAlt = parseInt(document.getElementById('ahp-n-alt').value);
+            const nCrit = parseInt(document.getElementById('ahp-n-crit').value);
+            const ws = [...document.querySelectorAll('.ahp-w')].map(i => parseFloat(i.value) || 0);
+            const vs = [];
+            for(let i=0; i<nAlt; i++) {
+                const row = [];
+                for(let j=0; j<nCrit; j++) {
+                    const val = parseFloat(document.querySelector(`.ahp-v[data-i="${i}"][data-j="${j}"]`).value) || 0;
+                    row.push(val);
+                }
+                vs.push(row);
+            }
+
+            const scores = vs.map(row => row.reduce((sum, v, j) => sum + v * ws[j], 0));
+            const bestIdx = scores.indexOf(Math.max(...scores));
+
+            document.getElementById('ahp-results').style.display = 'grid';
+            document.getElementById('ahp-summary').innerHTML = scores.map((s, i) => `Alt ${i+1}: <b>${s.toFixed(4)}</b> ${i===bestIdx ? '<span class="badge-winner">Ganador</span>' : ''}`).join('<br>');
+
+            updateChart('chartAHP', 'bar', scores.map((_, i) => 'Alt '+(i+1)), [{
+                label: 'Puntuación Total',
+                data: scores,
+                backgroundColor: 'rgba(99, 102, 241, 0.6)'
+            }]);
+
+            // Procedimiento
+            let proc = `<h4>Desarrollo del Modelo AHP</h4>`;
+            scores.forEach((s, i) => {
+                let formula = vs[i].map((v, j) => `(${v} × ${ws[j]})`).join(' + ');
+                proc += `<div class="step">U(Alt ${i+1}) = ${formula} = <b>${s.toFixed(4)}</b></div>`;
+            });
+            document.getElementById('proc-ahp').innerHTML = proc;
+        }
+
+        function loadAHPExample() {
+            document.getElementById('ahp-n-alt').value = 3;
+            document.getElementById('ahp-n-crit').value = 2;
+            generateAHPTable();
+            const w = [0.5, 0.5];
+            const d = [[0.17*0.129 + 0.83*0.545, 0.3*0.2 + 0.7*0.5],
+                       [0.17*0.277 + 0.83*0.273, 0.3*0.3 + 0.7*0.2],
+                       [0.17*0.594 + 0.83*0.182, 0.3*0.5 + 0.7*0.3]];
+            [...document.querySelectorAll('.ahp-w')].forEach((inp, i) => inp.value = w[i]);
+            d.forEach((row, i) => {
+                row.forEach((val, j) => {
+                    document.querySelector(`.ahp-v[data-i="${i}"][data-j="${j}"]`).value = val.toFixed(4);
+                });
+            });
+            solveAHP();
+        }
+
+        /* ================= INCERTIDUMBRE MODULE ================= */
+        function initIncTable() {
+            const nAlt = parseInt(document.getElementById('inc-n-alt').value);
+            const nEst = parseInt(document.getElementById('inc-n-est').value);
+            let html = `<table><tr><th></th>`;
+            for(let j=0; j<nEst; j++) html += `<th>E${j+1}</th>`;
+            html += `</tr>`;
+            for(let i=0; i<nAlt; i++) {
+                html += `<tr><th>A${i+1}</th>`;
+                for(let j=0; j<nEst; j++) {
+                    html += `<td><input type="number" class="inc-val" data-i="${i}" data-j="${j}"></td>`;
+                }
+                html += `</tr>`;
+            }
+            html += `</table>`;
+            document.getElementById('inc-table-container').innerHTML = html;
+        }
+
+        function solveUncertainty() {
+            const nAlt = parseInt(document.getElementById('inc-n-alt').value);
+            const nEst = parseInt(document.getElementById('inc-n-est').value);
+            const type = document.getElementById('inc-type').value;
+            const alpha = parseFloat(document.getElementById('inc-alpha').value);
+
+            const matrix = [];
+            for(let i=0; i<nAlt; i++) {
+                const row = [];
+                for(let j=0; j<nEst; j++) {
+                    row.push(parseFloat(document.querySelector(`.inc-val[data-i="${i}"][data-j="${j}"]`).value) || 0);
+                }
+                matrix.push(row);
+            }
+
+            // Calculations
+            const laplace = matrix.map(r => r.reduce((a,b)=>a+b)/nEst);
+            const wald = matrix.map(r => type==='ganancia' ? Math.min(...r) : Math.max(...r));
+            const optimistic = matrix.map(r => type==='ganancia' ? Math.max(...r) : Math.min(...r));
+            const hurwicz = matrix.map(r => {
+                const max = Math.max(...r);
+                const min = Math.min(...r);
+                return type==='ganancia' ? alpha*max + (1-alpha)*min : alpha*min + (1-alpha)*max;
+            });
+
+            // Regret Matrix
+            const bestInEst = [];
+            for(let j=0; j<nEst; j++) {
+                const col = matrix.map(r => r[j]);
+                bestInEst.push(type==='ganancia' ? Math.max(...col) : Math.min(...col));
+            }
+            const regretMatrix = matrix.map(r => r.map((v, j) => Math.abs(bestInEst[j] - v)));
+            const savage = regretMatrix.map(r => Math.max(...r));
+
+            // Display Table
+            let resHtml = `<tr><th>Alt</th><th>Laplace</th><th>Wald</th><th>Hurwicz</th><th>Savage</th></tr>`;
+            matrix.forEach((_, i) => {
+                resHtml += `<tr><td>A${i+1}</td><td>${laplace[i].toFixed(2)}</td><td>${wald[i]}</td><td>${hurwicz[i].toFixed(2)}</td><td>${savage[i].toFixed(2)}</td></tr>`;
+            });
+            document.getElementById('inc-res-table').innerHTML = resHtml;
+            document.getElementById('inc-results').style.display = 'grid';
+
+            updateChart('chartInc', 'line', matrix.map((_, i) => 'A'+(i+1)), [
+                { label: 'Hurwicz', data: hurwicz, borderColor: '#6366f1' },
+                { label: 'Laplace', data: laplace, borderColor: '#10b981' }
+            ]);
+
+            // Procedimiento
+            let proc = `<h4>Cálculo bajo Incertidumbre (${type})</h4>`;
+            proc += `<div class="step">Laplace (P=1/n): Promedio de filas.</div>`;
+            proc += `<div class="step">Wald (Pesimista): Selecciona el peor resultado de cada acción.</div>`;
+            proc += `<div class="step">Hurwicz: Aplica Alpha ${alpha} al mejor y (1-Alpha) ${1-alpha} al peor.</div>`;
+            proc += `<div class="step">Savage (Regret): <br>`;
+            bestInEst.forEach((v, j) => proc += `E${j+1} óptimo: ${v} | `);
+            proc += `</div>`;
+            document.getElementById('proc-inc').innerHTML = proc;
+        }
+
+        function loadIncExample(mode) {
+            document.getElementById('inc-type').value = mode;
+            document.getElementById('inc-n-alt').value = 3;
+            document.getElementById('inc-n-est').value = 3;
+            initIncTable();
+            const data = mode === 'ganancia' ? 
+                [[50,40,35],[20,60,90],[30,50,70]] : 
+                [[10,20,40],[25,25,25],[5,30,80]];
+            data.forEach((r, i) => r.forEach((v, j) => {
+                document.querySelector(`.inc-val[data-i="${i}"][data-j="${j}"]`).value = v;
+            }));
+            solveUncertainty();
+        }
+
+        /* ================= BAYES MODULE ================= */
+        function generateBayesInputs() {
+            const nE = parseInt(document.getElementById('b-est').value);
+            const nI = parseInt(document.getElementById('b-res').value);
+            
+            let html = `<h3>1. Probabilidades a Priori P(Si)</h3><div class="grid-inputs">`;
+            for(let i=0; i<nE; i++) html += `<div class="input-group"><label>P(S${i+1})</label><input type="number" step="0.01" class="b-prior" value="${(1/nE).toFixed(2)}"></div>`;
+            html += `</div><h3>2. Matriz de Verosimilitudes P(Ik|Si)</h3><div class="table-container"><table><tr><th></th>`;
+            for(let k=0; k<nI; k++) html += `<th>I${k+1}</th>`;
+            html += `</tr>`;
+            for(let i=0; i<nE; i++) {
+                html += `<tr><th>S${i+1}</th>`;
+                for(let k=0; k<nI; k++) html += `<td><input type="number" step="0.01" class="b-cond" data-i="${i}" data-k="${k}"></td>`;
+                html += `</tr>`;
+            }
+            html += `</table></div><button class="btn btn-primary" onclick="solveBayes()">Ejecutar Análisis Bayesiano</button>`;
+            document.getElementById('bayes-inputs').innerHTML = html;
+        }
+
+        function solveBayes() {
+            const nE = parseInt(document.getElementById('b-est').value);
+            const nI = parseInt(document.getElementById('b-res').value);
+            const priors = [...document.querySelectorAll('.b-prior')].map(i => parseFloat(i.value) || 0);
+            const cond = [];
+            for(let i=0; i<nE; i++) {
+                const row = [];
+                for(let k=0; k<nI; k++) row.push(parseFloat(document.querySelector(`.b-cond[data-i="${i}"][data-k="${k}"]`).value) || 0);
+                cond.push(row);
+            }
+
+            // Joint Probabilities P(Ik ∩ Si) = P(Ik|Si) * P(Si)
+            const joints = cond.map((row, i) => row.map(v => v * priors[i]));
+            
+            // Marginal Probabilities P(Ik)
+            const marginals = [];
+            for(let k=0; k<nI; k++) {
+                let sum = 0;
+                for(let i=0; i<nE; i++) sum += joints[i][k];
+                marginals.push(sum);
+            }
+
+            // Posteriors P(Si|Ik) = P(Ik ∩ Si) / P(Ik)
+            const posteriors = joints.map(row => row.map((v, k) => v / marginals[k]));
+
+            document.getElementById('bayes-results').style.display = 'block';
+            let summary = `<div class="table-container"><table><tr><th>P(Si|Ik)</th>`;
+            for(let k=0; k<nI; k++) summary += `<th>Posteriors If I${k+1} (P=${marginals[k].toFixed(4)})</th>`;
+            summary += `</tr>`;
+            for(let i=0; i<nE; i++) {
+                summary += `<tr><th>S${i+1}</th>`;
+                for(let k=0; k<nI; k++) summary += `<td>${posteriors[i][k].toFixed(4)}</td>`;
+                summary += `</tr>`;
+            }
+            summary += `</table></div>`;
+            document.getElementById('bayes-summary').innerHTML = summary;
+
+            updateChart('chartBayesJoint', 'pie', priors.map((_,i)=>'S'+(i+1)), [{
+                label: 'Prob. Priori',
+                data: priors,
+                backgroundColor: ['#6366f1', '#10b981', '#f59e0b']
+            }]);
+
+            updateChart('chartBayesPost', 'bar', marginals.map((_,k)=>'I'+(k+1)), [{
+                label: 'Prob. Marginal',
+                data: marginals,
+                backgroundColor: 'rgba(99, 102, 241, 0.4)'
+            }]);
+
+            // Proc
+            let proc = `<h4>Lógica Bayesiana Implementada</h4>`;
+            proc += `<div class="step">1. Cálculo de Probabilidades Conjuntas: P(Ik ∩ Si) = Verosimilitud × Priori</div>`;
+            proc += `<div class="step">2. Cálculo de Probabilidades Marginales: Suma de columnas de la Matriz Conjunta.</div>`;
+            proc += `<div class="step">3. Probabilidades Posteriores (Teorema de Bayes): P(Si|Ik) = Conjunta / Marginal.</div>`;
+            document.getElementById('proc-bayes').innerHTML = proc;
+        }
+
+        function loadBayesExample(type) {
+            document.getElementById('b-est').value = 2;
+            document.getElementById('b-res').value = 2;
+            generateBayesInputs();
+            const p = type === 'editor' ? [0.7, 0.3] : [0.6, 0.4];
+            const c = type === 'editor' ? [[0.8, 0.2], [0.15, 0.85]] : [[0.9, 0.1], [0.25, 0.75]];
+            [...document.querySelectorAll('.b-prior')].forEach((inp, i) => inp.value = p[i]);
+            c.forEach((row, i) => row.forEach((v, k) => {
+                document.querySelector(`.b-cond[data-i="${i}"][data-k="${k}"]`).value = v;
+            }));
+            solveBayes();
+        }
+
+        // INIT
+        initIncTable();
+
+    </script>
+</body>
+</html>
